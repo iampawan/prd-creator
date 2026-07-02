@@ -2,7 +2,21 @@
 
 import React, { useState, useEffect } from 'react';
 import { GEMINI_MODELS } from '@/lib/models';
-import { Settings, Check } from 'lucide-react';
+import {
+  Settings,
+  Check,
+  ShieldCheck,
+  Plus,
+  Trash2,
+  RotateCcw
+} from 'lucide-react';
+import {
+  RubricCriterion,
+  DEFAULT_RUBRIC,
+  loadRubric,
+  saveRubric,
+  resetRubric
+} from '@/lib/rubric';
 
 interface Model {
   value: string;
@@ -35,10 +49,69 @@ export function SettingsModal({
   const [loadingModels, setLoadingModels] = useState(false);
   const [modelsError, setModelsError] = useState('');
 
+  // PRD Gate rubric editor
+  const [showRubric, setShowRubric] = useState(false);
+  const [rubric, setRubric] = useState<RubricCriterion[]>(DEFAULT_RUBRIC);
+  const [rubricSaved, setRubricSaved] = useState(false);
+
   useEffect(() => {
     setApiKey(currentApiKey);
     setModel(currentModel);
   }, [currentApiKey, currentModel, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRubric(loadRubric());
+      setRubricSaved(false);
+    }
+  }, [isOpen]);
+
+  const updateCriterion = (
+    index: number,
+    patch: Partial<RubricCriterion>
+  ) => {
+    setRubric((prev) =>
+      prev.map((c, i) => (i === index ? { ...c, ...patch } : c))
+    );
+    setRubricSaved(false);
+  };
+
+  const removeCriterion = (index: number) => {
+    setRubric((prev) => prev.filter((_, i) => i !== index));
+    setRubricSaved(false);
+  };
+
+  const addCriterion = () => {
+    const id =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? `custom-${crypto.randomUUID().slice(0, 8)}`
+        : `custom-${rubric.length + 1}`;
+    setRubric((prev) => [
+      ...prev,
+      {
+        id,
+        label: 'New criterion',
+        description: '',
+        weight: 1,
+        defaultOwner: 'PM',
+        goodExample: '',
+        badExample: ''
+      }
+    ]);
+    setRubricSaved(false);
+  };
+
+  const handleSaveRubric = () => {
+    saveRubric(rubric);
+    setRubricSaved(true);
+    setTimeout(() => setRubricSaved(false), 2500);
+  };
+
+  const handleResetRubric = () => {
+    resetRubric();
+    setRubric(DEFAULT_RUBRIC);
+    setRubricSaved(false);
+  };
 
   // Fetch models when API key is entered and modal is opened
   useEffect(() => {
@@ -296,6 +369,125 @@ export function SettingsModal({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* PRD Gate Rubric */}
+          <div className="mb-8">
+            <button
+              onClick={() => setShowRubric((v) => !v)}
+              className="flex w-full items-center justify-between border-[3px] border-black bg-[#FFEB3B] px-4 py-3 text-left font-black tracking-wide text-black uppercase shadow-[4px_4px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[5px_5px_0px_#000]"
+            >
+              <span className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5" />
+                PRD Gate Rubric
+              </span>
+              <span className="text-sm">{showRubric ? 'Hide' : 'Edit'}</span>
+            </button>
+
+            {showRubric && (
+              <div className="mt-4 space-y-4">
+                <p className="text-sm font-medium text-gray-700">
+                  Your Definition of Ready. The reviewer scores each criterion by
+                  content quality. The pass bar (gate threshold) is set by
+                  engineering at deploy time, not here.
+                </p>
+
+                {/* Criteria */}
+                <div className="space-y-3">
+                  {rubric.map((criterion, index) => (
+                    <div
+                      key={criterion.id}
+                      className="space-y-2 border-[3px] border-black p-3 shadow-[3px_3px_0px_#000]"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={criterion.label}
+                          onChange={(e) =>
+                            updateCriterion(index, { label: e.target.value })
+                          }
+                          placeholder="Criterion label"
+                          className="min-w-[140px] flex-1 border-[2px] border-black px-2 py-1 text-sm font-bold text-black focus:border-[#2196F3] focus:outline-none"
+                        />
+                        <select
+                          value={criterion.defaultOwner}
+                          onChange={(e) =>
+                            updateCriterion(index, {
+                              defaultOwner: e.target.value as 'PM' | 'ENG'
+                            })
+                          }
+                          className="border-[2px] border-black px-2 py-1 text-sm font-bold text-black focus:border-[#2196F3] focus:outline-none"
+                        >
+                          <option value="PM">PM</option>
+                          <option value="ENG">ENG</option>
+                        </select>
+                        <input
+                          type="number"
+                          min={1}
+                          max={5}
+                          value={criterion.weight}
+                          onChange={(e) =>
+                            updateCriterion(index, {
+                              weight: Math.max(1, Number(e.target.value) || 1)
+                            })
+                          }
+                          title="Weight"
+                          className="w-16 border-[2px] border-black px-2 py-1 text-sm font-bold text-black focus:border-[#2196F3] focus:outline-none"
+                        />
+                        <button
+                          onClick={() => removeCriterion(index)}
+                          aria-label="Remove criterion"
+                          className="border-[2px] border-black bg-white p-1.5 text-black transition-colors hover:bg-[#F44336] hover:text-white"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <textarea
+                        value={criterion.description}
+                        onChange={(e) =>
+                          updateCriterion(index, { description: e.target.value })
+                        }
+                        placeholder="What 'present' looks like - the acceptance bar for this criterion."
+                        rows={2}
+                        className="w-full border-[2px] border-black px-2 py-1 text-sm text-black focus:border-[#2196F3] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Rubric actions */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={addCriterion}
+                    className="flex items-center gap-1 border-[3px] border-black bg-white px-3 py-2 text-sm font-bold text-black uppercase shadow-[3px_3px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000]"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add criterion
+                  </button>
+                  <button
+                    onClick={handleResetRubric}
+                    className="flex items-center gap-1 border-[3px] border-black bg-white px-3 py-2 text-sm font-bold text-black uppercase shadow-[3px_3px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000]"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Reset to default
+                  </button>
+                  <button
+                    onClick={handleSaveRubric}
+                    disabled={rubric.length === 0}
+                    className="flex items-center gap-1 border-[3px] border-black bg-[#4CAF50] px-3 py-2 text-sm font-bold text-white uppercase shadow-[3px_3px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {rubricSaved ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Saved
+                      </>
+                    ) : (
+                      'Save rubric'
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Action Buttons */}

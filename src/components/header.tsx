@@ -1,4 +1,11 @@
-import { FileText } from 'lucide-react';
+import Link from 'next/link';
+import {
+  FileText,
+  ShieldCheck,
+  BadgeCheck,
+  Sparkles,
+  BookOpen
+} from 'lucide-react';
 
 interface HeaderProps {
   onSettingsClick: () => void;
@@ -10,26 +17,62 @@ interface HeaderProps {
 export function Header({ onSettingsClick, onSavedDraftsClick }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 border-b-[4px] border-black bg-white shadow-[0_4px_0px_#000]">
-      <div className="relative container mx-auto px-4 py-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <div className="container mx-auto px-4 py-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {/* Brand */}
+          <div className="order-1 flex shrink-0 items-center gap-3">
             <h1
-              className="text-2xl font-black tracking-tight text-black md:text-3xl"
+              className="flex items-center gap-1 text-2xl font-black tracking-tight text-black md:text-3xl"
               style={{
                 fontFamily:
                   "'Big Shoulders Display', 'Impact', 'Arial Black', sans-serif"
               }}
             >
-              <span className="text-[#2196F3]">PRD</span> CREATOR{' '}
-              <FileText className="inline h-6 w-6 text-black" />
+              Pocket
+              <span className="border-[2px] border-black bg-[#2196F3] px-1.5 leading-none text-white shadow-[2px_2px_0px_#000]">
+                PRD
+              </span>
+              <FileText className="ml-1 inline h-6 w-6 text-black" />
             </h1>
-            <p className="hidden text-sm font-medium text-gray-700 md:block">
-              Create professional PRDs instantly
+            <p className="hidden text-sm font-medium text-gray-700 xl:block">
+              Draft it. Gate it. Ship it.
             </p>
           </div>
 
+          {/* Primary Nav - in flow; centered on large, own row on small */}
+          <nav className="order-3 flex w-full flex-wrap items-center gap-2 lg:order-2 lg:mx-auto lg:w-auto">
+            <Link
+              href="/"
+              className="flex items-center gap-1.5 border-[2px] border-black bg-[#FFEB3B] px-3 py-1.5 text-xs font-bold tracking-wide text-black uppercase shadow-[2px_2px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#000]"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Create
+            </Link>
+            <Link
+              href="/gate"
+              className="flex items-center gap-1.5 border-[2px] border-black bg-white px-3 py-1.5 text-xs font-bold tracking-wide text-black uppercase shadow-[2px_2px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#000]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              PRD Gate
+            </Link>
+            <Link
+              href="/verify"
+              className="flex items-center gap-1.5 border-[2px] border-black bg-white px-3 py-1.5 text-xs font-bold tracking-wide text-black uppercase shadow-[2px_2px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#000]"
+            >
+              <BadgeCheck className="h-3.5 w-3.5" />
+              Verify
+            </Link>
+            <Link
+              href="/guide"
+              className="flex items-center gap-1.5 border-[2px] border-black bg-white px-3 py-1.5 text-xs font-bold tracking-wide text-black uppercase shadow-[2px_2px_0px_#000] transition-all hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#000]"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              Playbook
+            </Link>
+          </nav>
+
           {/* Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-2 lg:order-3 lg:ml-0">
             {onSavedDraftsClick && (
               <button
                 onClick={onSavedDraftsClick}

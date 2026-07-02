@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import { SwUpdatePrompt } from '@/components/sw-update-prompt';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -16,24 +17,25 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   ),
-  title: 'AI PRD Creator',
+  title: 'PocketPRD - Draft it. Gate it. Ship it.',
   description:
-    'Turn your ideas into professional Product Requirements Documents instantly with AI',
-  applicationName: 'AI PRD Creator',
+    'Draft PRDs with AI and clear them through a readiness gate before engineering grooms them.',
+  applicationName: 'PocketPRD',
   keywords: [
     'PRD',
     'Product Requirements Document',
+    'Definition of Ready',
     'AI',
     'Product Management',
     'Documentation'
   ],
-  authors: [{ name: 'PRD Creator Team' }],
-  creator: 'PRD Creator',
-  publisher: 'PRD Creator',
+  authors: [{ name: 'PocketPRD' }],
+  creator: 'PocketPRD',
+  publisher: 'PocketPRD',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'AI PRD Creator',
+    title: 'PocketPRD',
     startupImage: [
       {
         url: '/apple-touch-icon.png',
@@ -63,11 +65,11 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    title: 'AI PRD Creator - Generate Professional PRDs Instantly',
+    title: 'PocketPRD - Draft it. Gate it. Ship it.',
     description:
-      'Transform your product ideas into comprehensive Product Requirements Documents in minutes with AI-powered assistance. Perfect for product managers, startups, and development teams.',
+      'Draft PRDs with AI and clear them through a readiness gate before engineering grooms them - no more incomplete requirements and mid-sprint back-and-forth.',
     url: '/',
-    siteName: 'AI PRD Creator',
+    siteName: 'PocketPRD',
     images: [
       {
         url: '/og-image-professional.png',
@@ -79,9 +81,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AI PRD Creator - Generate Professional PRDs Instantly',
+    title: 'PocketPRD - Draft it. Gate it. Ship it.',
     description:
-      'Transform your product ideas into comprehensive Product Requirements Documents in minutes with AI-powered assistance. Perfect for product managers, startups, and development teams.',
+      'Draft PRDs with AI and clear them through a readiness gate before engineering grooms them.',
     images: ['/og-image-professional.png']
   }
 };
@@ -100,11 +102,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="scroll-smooth">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
+        <SwUpdatePrompt />
       </body>
     </html>
   );

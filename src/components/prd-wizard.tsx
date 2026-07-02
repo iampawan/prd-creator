@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowRight,
   Sparkles,
   Edit3,
   FileText,
-  Camera
+  Camera,
+  ShieldCheck
 } from 'lucide-react';
 import { PrdInput, DEFAULT_PRD_INPUT, ImageAttachment } from '@/lib/prd';
 import { Button } from './button';
@@ -54,6 +56,15 @@ export function PRDWizard({
       ? externalPrdInput
       : internalPrdInput;
   const generatedPrd = externalGeneratedPrd || internalGeneratedPrd;
+
+  const router = useRouter();
+
+  const handleGatePrd = () => {
+    if (generatedPrd) {
+      localStorage.setItem('prd_gate_prefill', generatedPrd);
+    }
+    router.push('/gate');
+  };
 
   const [productIdea, setProductIdea] = useState<string>('');
   const [productIdeaImages, setProductIdeaImages] = useState<ImageAttachment[]>(
@@ -559,6 +570,18 @@ export function PRDWizard({
                 can download it, copy it, or view in full page mode.
               </p>
             </div>
+
+            {!isGenerating && generatedPrd && (
+              <div className="flex justify-center">
+                <button
+                  onClick={handleGatePrd}
+                  className="flex items-center gap-2 border-[4px] border-black bg-[#4CAF50] px-6 py-3 font-bold tracking-wide text-white uppercase shadow-[4px_4px_0px_#000] transition-all duration-150 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#000] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#000]"
+                >
+                  <ShieldCheck className="h-5 w-5" />
+                  Run through PRD Gate
+                </button>
+              </div>
+            )}
 
             {isGenerating ? (
               <div className="flex justify-center py-16">

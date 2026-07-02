@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { MarkdownRenderer } from './markdown-renderer';
+import { derivePrdTitle, isUsableTitle } from '@/lib/prd-text';
 import { X } from 'lucide-react';
 
 interface FullPagePRDViewerProps {
@@ -142,27 +143,32 @@ export function FullPagePRDViewer({
 
   if (!isOpen) return null;
 
+  const displayName = isUsableTitle(productName)
+    ? productName
+    : derivePrdTitle(content);
+
   return (
     <div className="bg-opacity-90 fixed inset-0 z-50 flex items-center justify-center bg-black p-0">
       <div className="flex h-full w-full flex-col bg-white">
         {/* Header */}
-        <div className="flex flex-shrink-0 items-center justify-between border-b-[4px] border-black bg-white p-6">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-b-[4px] border-black bg-white p-4 md:p-6">
+          <div className="flex min-w-0 items-center gap-3">
             <h1
-              className="text-3xl font-black tracking-wide text-black uppercase"
+              className="truncate text-xl font-black tracking-wide text-black uppercase md:text-3xl"
               style={{
                 fontFamily:
                   "'Big Shoulders Display', 'Impact', 'Arial Black', sans-serif"
               }}
+              title={`${displayName} - PRD`}
             >
-              {productName} - PRD
+              {displayName} - PRD
             </h1>
-            <span className="border-[2px] border-black bg-[#FFEB3B] px-3 py-1 text-sm font-bold tracking-wide text-black uppercase">
+            <span className="hidden shrink-0 border-[2px] border-black bg-[#FFEB3B] px-3 py-1 text-sm font-bold tracking-wide text-black uppercase sm:inline-block">
               {model}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 md:gap-3">
             <button
               onClick={handleCopy}
               className="flex items-center border-[2px] border-black bg-[#2196F3] px-4 py-2 text-sm font-bold tracking-wide text-white uppercase shadow-[2px_2px_0px_#000] transition-all duration-150 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#000] focus:outline-none active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000]"

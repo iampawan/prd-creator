@@ -8,7 +8,28 @@ import {
   StoredDraft,
   migrateLocalStorageToIndexedDB
 } from '@/lib/drafts';
-import { Save, Calendar, Bot } from 'lucide-react';
+import { scoreToPercent } from '@/lib/review';
+import {
+  Save,
+  Calendar,
+  Bot,
+  ShieldCheck,
+  Gauge,
+  Copy,
+  Check,
+  ChevronDown
+} from 'lucide-react';
+
+/** Strip markdown to a short plain-text preview. */
+function markdownSnippet(md: string, max = 160): string {
+  const text = md
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#>*_`\-]/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > max ? `${text.slice(0, max)}...` : text;
+}
 
 interface SavedDraftsModalProps {
   isOpen: boolean;
@@ -24,6 +45,19 @@ export function SavedDraftsModal({
   const [drafts, setDrafts] = useState<StoredDraft[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copy = async (text: string, key: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -157,10 +191,25 @@ export function SavedDraftsModal({
                       className="cursor-pointer border-[3px] border-black bg-white p-4 shadow-[4px_4px_0px_#000] transition-all duration-150 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_#000]"
                     >
                       <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h3 className="mb-1 text-lg font-bold text-black">
-                            {draft.title}
+                        <div className="min-w-0 flex-1">
+                          <h3 className="mb-1 truncate text-lg font-bold text-black">
+                            {draft.title || 'Untitled PRD'}
                           </h3>
+                          {/* badges */}
+                          <div className="mb-1 flex flex-wrap gap-2">
+                            {draft.review && (
+                              <span className="flex items-center gap-1 border-[2px] border-black bg-[#FFEB3B] px-2 py-0.5 text-xs font-bold text-black uppercase">
+                                <Gauge className="h-3 w-3" />
+                                Readiness {scoreToPercent(draft.review.score)}%
+                              </span>
+                            )}
+                            {draft.gate && (
+                              <span className="flex items-center gap-1 border-[2px] border-black bg-[#4CAF50] px-2 py-0.5 text-xs font-bold text-white uppercase">
+                                <ShieldCheck className="h-3 w-3" />
+                                Gate pass
+                              </span>
+                            )}
+                          </div>
                           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-gray-600">
                             <span className="flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
@@ -171,21 +220,153 @@ export function SavedDraftsModal({
                               {draft.model}
                             </span>
                           </div>
-                          {draft.inputs.problemStatement && (
+                          {(draft.inputs.problemStatement ||
+                            draft.markdown) && (
                             <p className="mt-2 line-clamp-2 text-sm font-medium text-gray-700">
-                              {draft.inputs.problemStatement}
+                              {draft.inputs.problemStatement ||
+                                markdownSnippet(draft.markdown)}
                             </p>
                           )}
                         </div>
                         <button
                           onClick={(e) => handleDelete(draft.id, e)}
                           disabled={deletingId === draft.id}
-                          className="ml-4 border-[3px] border-black bg-[#F44336] px-3 py-2 text-sm font-bold text-white uppercase shadow-[2px_2px_0px_#000] transition-all duration-150 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="ml-4 shrink-0 border-[3px] border-black bg-[#F44336] px-3 py-2 text-sm font-bold text-white uppercase shadow-[2px_2px_0px_#000] transition-all duration-150 hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[4px_4px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#000] disabled:cursor-not-allowed disabled:opacity-50"
                           title="Delete draft"
                         >
                           {deletingId === draft.id ? '...' : 'Delete'}
                         </button>
                       </div>
+
+                      {/* Gate pass + Manifest hand-off */}
+                      {draft.gate && (
+                        <div className="mt-3 border-t-[2px] border-black/10 pt-3">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setExpandedId(
+                                expandedId === draft.id ? null : draft.id
+                              );
+                            }}
+                            className="flex items-center gap-1 text-xs font-bold text-[#2196F3] uppercase"
+                          >
+                            <ChevronDown
+                              className={`h-4 w-4 transition-transform ${
+                                expandedId === draft.id ? 'rotate-180' : ''
+                              }`}
+                            />
+                            Gate pass &amp; Manifest hand-off
+                          </button>
+
+                          {expandedId === draft.id && (
+                            <div
+                              className="mt-3 space-y-3"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <p className="text-xs font-medium text-gray-700">
+                                Passed {scoreToPercent(draft.gate.score)}%
+                                {typeof draft.gate.threshold === 'number' &&
+                                  ` vs ${scoreToPercent(draft.gate.threshold)}% bar`}
+                                {draft.gate.fingerprint &&
+                                  ` • fp: ${draft.gate.fingerprint}`}
+                              </p>
+                              {draft.gate.docUrl && (
+                                <p className="text-xs">
+                                  Source:{' '}
+                                  <a
+                                    href={draft.gate.docUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-bold text-[#2196F3] underline"
+                                  >
+                                    {draft.gate.docUrl}
+                                  </a>
+                                </p>
+                              )}
+                              {draft.gate.waivers &&
+                                draft.gate.waivers.length > 0 && (
+                                  <div className="border-[2px] border-black bg-[#FFF3E0] p-2 text-xs">
+                                    <span className="font-black uppercase">
+                                      Waived:{' '}
+                                    </span>
+                                    {draft.gate.waivers
+                                      .map((w) => `${w.label} (${w.reason})`)
+                                      .join('; ')}
+                                  </div>
+                                )}
+
+                              <div>
+                                <span className="block text-xs font-bold text-black uppercase">
+                                  Gate code
+                                </span>
+                                <code className="mt-1 block max-h-16 overflow-auto border-[2px] border-black bg-[#F5F5F5] p-2 font-mono text-[10px] break-all">
+                                  {draft.gate.code}
+                                </code>
+                              </div>
+
+                              <div className="flex flex-wrap gap-2">
+                                {draft.gate.report && (
+                                  <button
+                                    onClick={(e) =>
+                                      copy(
+                                        draft.gate!.report!,
+                                        `${draft.id}-report`,
+                                        e
+                                      )
+                                    }
+                                    className="flex items-center gap-1 border-[2px] border-black bg-white px-2 py-1 text-xs font-bold uppercase shadow-[2px_2px_0px_#000]"
+                                  >
+                                    {copiedKey === `${draft.id}-report` ? (
+                                      <Check className="h-3 w-3" />
+                                    ) : (
+                                      <Copy className="h-3 w-3" />
+                                    )}
+                                    Copy report
+                                  </button>
+                                )}
+                                {draft.gate.handoff && (
+                                  <button
+                                    onClick={(e) =>
+                                      copy(
+                                        draft.gate!.handoff!,
+                                        `${draft.id}-handoff`,
+                                        e
+                                      )
+                                    }
+                                    className="flex items-center gap-1 border-[2px] border-black bg-[#F3E5F5] px-2 py-1 text-xs font-bold uppercase shadow-[2px_2px_0px_#000]"
+                                  >
+                                    {copiedKey === `${draft.id}-handoff` ? (
+                                      <Check className="h-3 w-3" />
+                                    ) : (
+                                      <Copy className="h-3 w-3" />
+                                    )}
+                                    Copy Manifest bundle
+                                  </button>
+                                )}
+                                {draft.gate.code && (
+                                  <button
+                                    onClick={(e) =>
+                                      copy(
+                                        draft.gate!.code,
+                                        `${draft.id}-code`,
+                                        e
+                                      )
+                                    }
+                                    className="flex items-center gap-1 border-[2px] border-black bg-white px-2 py-1 text-xs font-bold uppercase shadow-[2px_2px_0px_#000]"
+                                  >
+                                    {copiedKey === `${draft.id}-code` ? (
+                                      <Check className="h-3 w-3" />
+                                    ) : (
+                                      <Copy className="h-3 w-3" />
+                                    )}
+                                    Copy code
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

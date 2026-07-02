@@ -1,7 +1,7 @@
 {
-  "name": "AI PRD Creator",
-  "short_name": "PRD Creator",
-  "description": "Turn your ideas into professional Product Requirements Documents instantly with AI",
+  "name": "PocketPRD",
+  "short_name": "PocketPRD",
+  "description": "Draft it. Gate it. Ship it. - draft PRDs and clear them through an AI readiness gate before engineering grooms them.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",

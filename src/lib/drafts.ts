@@ -20,6 +20,26 @@ export interface StoredDraft {
     fileName?: string;
     fileSize?: number;
   };
+  /** Last readiness-review snapshot from the PRD gate (optional, additive). */
+  review?: {
+    score: number;
+    reviewedAt: string;
+    rubricHash?: string;
+  };
+  /** Last minted gate pass for this draft (optional, additive). */
+  gate?: {
+    code: string;
+    score: number;
+    threshold?: number;
+    issuedAt: string;
+    fingerprint?: string;
+    docUrl?: string;
+    waivers?: { label: string; reason: string }[];
+    /** Pre-rendered shareable report (Slack/Jira). */
+    report?: string;
+    /** Pre-rendered Claude Code / Manifest hand-off bundle. */
+    handoff?: string;
+  };
 }
 
 interface PRDCreatorDB extends DBSchema {

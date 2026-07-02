@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { PrdInput, DEFAULT_PRD_INPUT } from '@/lib/prd';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
+import { HomeHero } from '@/components/home-hero';
 import { PRDWizard } from '@/components/prd-wizard';
 import { FullPagePRDViewer } from '@/components/full-page-prd-viewer';
 import { SettingsModal } from '@/components/settings-modal';
@@ -96,7 +97,14 @@ export default function Home() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F5]">
+    <div
+      className="flex min-h-screen flex-col bg-[#F5F5F5]"
+      style={{
+        backgroundImage:
+          'radial-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
+        backgroundSize: '22px 22px'
+      }}
+    >
       <Header
         onSettingsClick={() => setIsSettingsOpen(true)}
         onSavedDraftsClick={() => setIsSavedDraftsOpen(true)}
@@ -141,8 +149,11 @@ export default function Home() {
             </div>
           )}
 
-          {/* Main Content - Wizard Only */}
-          <div className="mx-auto max-w-6xl">
+          {/* Hero - only on the fresh idea-entry step */}
+          {currentStep === 1 && <HomeHero />}
+
+          {/* Main Content - Wizard */}
+          <div id="create" className="mx-auto max-w-6xl scroll-mt-24">
             <PRDWizard
               apiKey={apiKey}
               selectedModel={selectedModel}

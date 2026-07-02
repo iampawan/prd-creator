@@ -12,20 +12,17 @@ const withPWA = withPWAInit({
     image: '/fallback-image.png'
   },
   workboxOptions: {
+    // Ensure a freshly deployed service worker takes control of installed PWAs
+    // immediately, so a stale worker can't keep interfering with requests.
+    clientsClaim: true,
     runtimeCaching: [
       {
+        // API calls (especially the AI generation POSTs) must ALWAYS hit the
+        // network and never be cached or intercepted by the service worker.
+        // Caching them would serve stale reviews and, on a stale worker, can
+        // make requests appear to hang in the installed PWA.
         urlPattern: /^https?.*\/api\/.*$/,
-        handler: 'NetworkFirst',
-        options: {
-          cacheName: 'api-cache',
-          expiration: {
-            maxEntries: 50,
-            maxAgeSeconds: 60 * 60 * 24 // 24 hours
-          },
-          cacheableResponse: {
-            statuses: [0, 200]
-          }
-        }
+        handler: 'NetworkOnly'
       },
       {
         urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
